@@ -737,6 +737,10 @@ def sign(op, **kw):
 def power(op, **kw):
     left = translate(op.left, **kw)
     right = translate(op.right, **kw)
+    # Polars computes an integer power in the type of the base, so a narrow
+    # base such as an int8 literal overflows unless it is widened first.
+    if op.left.dtype != op.dtype:
+        left = left.cast(PolarsType.from_ibis(op.dtype))
     return left.pow(right)
 
 

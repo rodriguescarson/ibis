@@ -82,3 +82,19 @@ def test_compile_with_memtable(con):
     t = ibis.memtable({"a": [1, 2, 3], "b": [4, 5, 6]})
     result = con.compile(t)
     assert isinstance(result, pl.LazyFrame)
+
+
+@pytest.mark.parametrize(
+    ("base", "exponent", "expected"),
+    [(2, 8, 256.0), (200, 2, 40000.0), (2, -1, 0.5)],
+    ids=["int8-base", "uint8-base", "negative-exponent"],
+)
+def test_power_with_narrow_integer_literal_base(con, base, exponent, expected):
+    t = ibis.memtable({"exponent": [exponent]})
+    expr = t.select(
+        column=ibis.literal(base).pow(t.exponent),
+        literal=ibis.literal(base).pow(ibis.literal(exponent)),
+    )
+    result = con.to_polars(expr)
+    assert result.schema == {"column": pl.Float64, "literal": pl.Float64}
+    assert result.row(0) == (expected, expected)
